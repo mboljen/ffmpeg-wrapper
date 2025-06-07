@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # Created:         Do 2024-08-22 08:27:21 CEST
-# Last Modified:   So 2025-03-16 08:14:44 CET
+# Last Modified:   Sa 2025-06-07 12:30:02 CEST
 #
 # ffmpeg-splitabook:
 #    Split an Audible audio book into chapter files
@@ -74,10 +74,10 @@ eval set -- "$args"
 while :
 do
     case $1 in
-        -t | --to)        to=$2; shift 2;;
+        -t | --to)        to=$2;       shift 2;;
         -f | --fetchonly) fetchonly=1; shift;;
-        -y | --yes)       yes=1; shift;;
-        -h | --help)      usage; shift; exit 0;;
+        -y | --yes)       yes=1;       shift;;
+        -h | --help)      usage;       shift; exit 0;;
         # -- means end of the arguments; drop this, and break out of the while loop
         --) shift; break;;
          *) echoerr "Unsupported option: $1"; usage; shift; exit 1;;
@@ -205,10 +205,13 @@ do
         let trackno=$i+1
 
         # Build output filename
-        outname="$shortname/$(printf "%02d" $trackno) - $shortname - ${title[$i]}.$to"
-        outname=$(sed -e 's/\s\+-\s\+/-/g' <<< $outname)
-        outname=$(sed -e 's/\s\+/-/g' <<< $outname)
-        outname=$(sed 's/:/_/g' <<< $outname)
+        outname="$(printf "%02d" $trackno)-$shortname-${title[$i]}.$to"
+        outname=$(sed -e 's/\s\+-\s\+/-/g' <<< "$outname")
+        outname=$(sed -e 's/\s\+/-/g' <<< "$outname")
+        outname=$(sed 's/:/-/g' <<< "$outname")
+
+        # Add output directory name
+        outname="$shortname/$outname"
 
         # Print message
         echo -e "${id[$i]}\t${start[$i]}\t${end[$i]}\t${title[$i]}\n\t\t$(basename "$outname")"
@@ -218,6 +221,9 @@ do
             echo "Output file $outname already exists, skipped"
             continue
         fi
+
+        #echo "INFILE: $f"
+        #echo "OUTFILE: $outname"
 
         # Extract chapter from input file
         "$FFMPEG" \

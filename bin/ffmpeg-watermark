@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Created:         Thu 2023-03-16 12:35:18 CET
-# Last Modified:   So 2024-06-16 18:04:43 CEST
+# Last Modified:   Sa 2025-06-07 12:04:24 CEST
 #
 # ffmpeg-watermark:
 #   Add a watermark to a certain position in one or several media files
@@ -21,12 +21,12 @@ Options:
   -m, --margin=VALUE      Set margin around watermark in pixels (default: 0)
   -o. --opacity=VALUE     Set opacity of watermark (default: 1)
   -r, --rotate=VALUE      Set clockwise rotation angle of watermark in degrees (default: 0)
-  -n, --name=VALUE        Set output filename suffix (default: 'none')
-  -d, --directory=VALUE   Set output directory (default: 'watermark')
+  -d, --directory=VALUE   Set output directory (default: none)
+  -n, --name=VALUE        Set output filename suffix (default: none)
   -y, --yes               Overwrite existing files
   -h, --help              Show this help message and exit
 
-The following values are accepted by the anchor option:  n|north, s|south, e|east, w|west, ne|northeast, nw|northwest, se|southeast, sw|southwest, c|center, and t|tile.
+The following values are accepted by the anchor (-a) option:  n|north, s|south, e|east, w|west, ne|northeast, nw|northwest, se|southeast, sw|southwest, c|center, and t|tile.
 EOF
 }
 
@@ -62,7 +62,7 @@ NAME=
 DIR=
 
 # Parse command line options
-if ! args=$(getopt -a -o a:m:n:o:r:s:d:hy --long anchor:,margin:,name:,opacity:,rotate:,scale:,directory:,help,yes -- "$@")
+if ! args=$(getopt -a -o a:m:n:d:o:r:s:hy --long anchor:,margin:,name:,directory:,opacity:,rotate:,scale:,help,yes -- "$@")
 then
     echoerr "Error processing command line options"
     usage
@@ -76,11 +76,11 @@ do
     case $1 in
       -a | --anchor)     ANCHOR=$2  ; shift 2 ;;
       -m | --margin)     MARGIN=$2  ; shift 2 ;;
+      -d | --directory)  DIR=$2     ; shift 2 ;;
       -n | --name)       NAME=$2    ; shift 2 ;;
       -o | --opacity)    OPACITY=$2 ; shift 2 ;;
       -r | --rotate)     ANGLE=$2   ; shift 2 ;;
       -s | --scale)      SCALOP=$2  ; shift 2 ;;
-      -d | --directory)  DIR=$2     ; shift 2 ;;
       -y | --yes)        YES=1      ; shift   ;;
       -h | --help)       usage      ; shift   ; exit 0 ;;
       # -- means the end of the arguments; drop this, and break out of the while loop
@@ -133,18 +133,24 @@ then
     exit 1
 fi
 
+# Check if NAME and DIR are both set
+if [ -n "$NAME" ] && [ -n "$DIR" ]
+then
+    echoerr "Options -d and -n are mutually exclusive"
+    exit 1
+fi
+
 # Check if NAME and DIR are both empty
 if [ -z "$NAME" ] && [ -z "$DIR" ]
 then
-    echoerr "Specify either filename suffix or output directory"
-    usage
-    exit 1
+    NAME=watermrk
+    echoerr "Using default output filename suffix: $NAME"
 fi
 
 # Set output directory if not defined
 if [ -z "$DIR" ]
 then
-    # Set current as output directory
+    # Set current working directory as output directory
     DIR=$(pwd)
 else
     # Create output directory if not existing
@@ -258,6 +264,9 @@ do
     # Set scaling operator
     SCALE="$SCALOP_W:$SCALOP_H"
 
+    # Show status
+    echo -e "\n### Processing $INFILE ... please wait ...\n"
+
     # Set filename of output file
     tmp=$(basename -- "$INFILE")
     if [ -z "$NAME" ]
@@ -267,7 +276,7 @@ do
         OUTFILE="$DIR/${tmp%.*}-$NAME.${tmp##*.}"
     fi
 
-    # Do not write output file if it already exists
+    # Check if output file already exists
     if [ -f "$OUTFILE" ] && [ $YES -ne 1 ]
     then
         echoerr "$OUTFILE already exists, skipped"

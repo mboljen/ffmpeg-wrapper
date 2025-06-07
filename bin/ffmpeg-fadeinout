@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Created:         So 2020-06-28 10:29:34 CEST
-# Last Modified:   So 2024-06-16 18:04:37 CEST
+# Last Modified:   Sa 2025-06-07 12:08:16 CEST
 #
 # ffmpeg-fadeinout:
 #    Add a fade-in and fade-out effect to one or several video files
@@ -17,10 +17,10 @@ Usage: ffmpeg-fadeinout [OPTION]... INFILE...
 
 Options:
   -t, --time=VALUE       Fade duration in seconds (default: 5)
-  -m, --mode=VALUE       Fade-in only (i), fade-out only (o), both (default: 'b')
-  -s, --stream=VALUE     Video stream only (v), audio stream only (a), both (default:b)
-  -n, --name=VALUE       Set output filename suffix (default: 'none')
-  -d, --directory=VALUE  Set output directory (default: 'fadeinout')
+  -m, --mode=VALUE       Fade-in only (i), fade-out only (o)
+  -s, --stream=VALUE     Video stream only (v), audio stream only (a)
+  -d, --directory=VALUE  Set output directory (default: none)
+  -n, --name=VALUE       Set output filename suffix (default: none)
   -y, --yes              Overwrite existing files
   -h, --help             Show this help message and exit
 EOF
@@ -50,14 +50,14 @@ fi
 
 # Defaults
 FADEDUR=5
-MODE='b'
-STREAM='b'
+MODE=b
+STREAM=b
 DIR=
 NAME=
 YES=0
 
 # Parse command line options
-if ! args=$(getopt -a -o t:m:s:n:d:yh --long time:,mode:,stream:,name:,directory:,yes,help -- "$@")
+if ! args=$(getopt -a -o t:m:s:d:n:yh --long time:,mode:,stream:,directory:,name:,yes,help -- "$@")
 then
     echoerr "Error processing command line options"
     usage
@@ -72,8 +72,8 @@ do
       -t | --time)       FADEDUR=$2 ; shift 2 ;;
       -m | --mode)       MODE=$2    ; shift 2 ;;
       -s | --stream)     STREAM=$2  ; shift 2 ;;
-      -n | --name)       NAME=$2    ; shift 2 ;;
       -d | --directory)  DIR=$2     ; shift 2 ;;
+      -n | --name)       NAME=$2    ; shift 2 ;;
       -y | --yes)        YES=1      ; shift   ;;
       -h | --help)       usage      ; shift   ; exit 0 ;;
       # -- means the end of the arguments; drop this, and break out of the while loop
@@ -125,18 +125,24 @@ then
     exit 1
 fi
 
+# Check if NAME and DIR are both set
+if [ -n "$NAME" ] && [ -n "$DIR" ]
+then
+    echoerr "Options -d and -n are mutually exclusive"
+    exit 1
+fi
+
 # Check if NAME and DIR are both empty
 if [ -z "$NAME" ] && [ -z "$DIR" ]
 then
-    echoerr "Specify either filename suffix or output directory"
-    usage
-    exit 1
+    NAME=watermrk
+    echoerr "Using default output filename suffix: $NAME"
 fi
 
 # Set output directory if not defined
 if [ -z "$DIR" ]
 then
-    # Set current as output directory
+    # Set current working directory as output directory
     DIR=$(pwd)
 else
     # Create output directory if not existing
@@ -144,40 +150,46 @@ else
 fi
 
 # Loop over input files
-for f in "$@"
+while [ $# -gt 0 ]
 do
-    # Check if file exists
-    if ! [ -f "$f" ]
+    # Grep next argument
+    INFILE=$1
+    shift
+
+    # Check if argument is valid file
+    if [ ! -f "$INFILE" ]
     then
-        echoerr "Input file $f does not exist, skipped"
+        echoerr "$INFILE is not a valid file, skipped"
         continue
     fi
 
+    # Show status
+    echo -e "\n### Processing $INFILE ... please wait ...\n"
+
     # Fetch duration of video and calculate offset
-    DUR=$(ffprobe -loglevel error -show_entries format=duration -of default=nk=1:nw=1 "$f")
+    DUR=$(ffprobe -loglevel error -show_entries format=duration -of default=nk=1:nw=1 "$INFILE")
     OFFSET=$(bc -l <<< "$DUR"-"$FADEDUR")
 
     # Check OFFSET not being negative
     if (( $(echo "$OFFSET < 0" | bc -l) ))
     then
-        echoerr "Skipping $f, negative offset $OFFSET ..."
+        echoerr "Skipping $INFILE, negative offset $OFFSET ..."
         continue
     fi
 
-    # Assemble output filename
-    FNAME=$(rev <<< "$f" | cut -d. -f2- | rev)
-    FEXT=$(rev <<< "$f" | cut -d. -f1 | rev)
+    # Assemble name of output file
+    tmp=$(basename -- "$INFILE")
     if [ -z "$NAME" ]
     then
-        FNEW="$DIR/$FNAME.$FEXT"
+        OUTFILE="$DIR/${tmp%.*}.${tmp##*.}"
     else
-        FNEW="$DIR/$FNAME-$NAME.$FEXT"
+        OUTFILE="$DIR/${tmp%.*}-$NAME.${tmp##*.}"
     fi
 
-    # Skip ffmpeg if output file exists
-    if [ -f "$FNEW" ] && [ $YES -eq 0 ]
+    # Check if output file already exists
+    if [ -f "$OUTFILE" ] && [ "$YES" -eq 0 ]
     then
-        echoerr "Outfile $FNEW already exists, skipped"
+        echoerr "Outfile $OUTFILE already exists, skipped"
         continue
     fi
 
@@ -218,7 +230,7 @@ do
     fi
 
     # Assemble command line
-    CMDLINE=("$FFMPEG" -y -i "$f" -filter_complex "$FILTER" "${MAP[@]}" "$FNEW")
+    CMDLINE=("$FFMPEG" -y -i "$INFILE" -filter_complex "$FILTER" "${MAP[@]}" "$OUTFILE")
     echo -e "\n[" "${CMDLINE[@]}" "]\n"
 
     # Execute ffmpeg

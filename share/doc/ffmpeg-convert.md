@@ -29,13 +29,13 @@ This script converts one or several video files.
 
   Set file extension of output file (default: `mp4`)
 
++ `-d`, `--directory` _value_
+
+  Set default output directory (default: `none`)
+
 + `-n`, `--name` _value_
 
   Set default output filename suffix (default: `none`)
-
-+ `-d`, `--directory` _value_
-
-  Set an optional directory to where to write the files (default: `none`)
 
 + `-y`, `--yes`
 
@@ -58,9 +58,6 @@ EXT=mp4
 
 # Default output filename suffix
 NAME=
-
-# Default output directory
-DIR=
 
 # Permission to overwrite existing files
 YES=0

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Created:         Mo 2019-08-26 11:18:48 CEST
-# Last Modified:   So 2024-12-15 09:15:08 CET
+# Last Modified:   Sa 2025-06-07 12:04:26 CEST
 #
 # ffmpeg-offset:
 #   Delay the audio or video stream of one or several video files
@@ -17,8 +17,8 @@ Usage: ffmpeg-offset [OPTION]... INFILE...
 
 Options:
   -o, --offset=VALUE     Offset audio track in seconds (default: 0).  Positive values delay the audio track.
-  -n, --name=VALUE       Set output filename suffix (default: 'none')
-  -d, --directory=VALUE  Set output directory (default: 'pwd')
+  -d, --directory=VALUE  Set output directory (default: none)
+  -n, --name=VALUE       Set output filename suffix (default: none)
   -y, --yes              Overwrite existing files
   -h, --help             Show this help message and exit
 EOF
@@ -70,10 +70,10 @@ do
            fi
            ;;
 
-      -n | --name)   NAME=$2 ; shift 2 ;;
-      -d | --directory)  DIR=$2; shift 2 ;;
-      -y | --yes)    YES=1   ; shift   ;;
-      -h | --help)   usage   ; shift   ; exit 0 ;;
+      -n | --name)       NAME=$2 ; shift 2 ;;
+      -d | --directory)  DIR=$2  ; shift 2 ;;
+      -y | --yes)        YES=1   ; shift   ;;
+      -h | --help)       usage   ; shift   ; exit 0 ;;
       # -- means the end of the arguments; drop this, and break out of the while loop
       --) shift; break ;;
        *) echoerr "Unsupported option: $1"; usage ; shift; exit 1 ;;
@@ -96,56 +96,64 @@ then
     exit 1
 fi
 
+# Check if NAME and DIR are both set
+if [ -n "$NAME" ] && [ -n "$DIR" ]
+then
+    echoerr "Options -d and -n are mutually exclusive"
+    exit 1
+fi
+
 # Check if NAME and DIR are both empty
 if [ -z "$NAME" ] && [ -z "$DIR" ]
 then
-    echoerr "Specify either filename suffix or output directory"
-    usage
-    exit 1
+    NAME='offset'
+    echoerr "Using default output filename suffix: $NAME"
 fi
 
 # Set output directory if not defined
 if [ -z "$DIR" ]
 then
-    # Set current as output directory
+    # Set current working directory as output directory
     DIR=$(pwd)
 else
     # Create output directory if not existing
     mkdir -p "$DIR"
 fi
 
-# Convert input files
-for INFILE in "$@"
+# Loop over input files
+while [ $# -gt 0 ]
 do
-    # Check if file exists
-    if [ -f "$INFILE" ]
+    # Grep next argument
+    INFILE=$1
+    shift
+
+    # Check if argument is valid file
+    if [ ! -f "$INFILE" ]
     then
-
-        # Show status
-        echo -e "\n### Processing $INFILE ... please wait ...\n"
-
-        # Assemble name of output file
-        if [ -z "$NAME" ]
-        then
-            OUTFILE="$DIR/$INFILE"
-        else
-            OUTFILE="$DIR/${INFILE%.*}-$NAME.${INFILE##*.}"
-        fi
-
-        if [ -f "$OUTFILE" ] && [ "$YES" -eq 0 ]
-        then
-            echoerr "Outfile $OUTFILE already exists, skipped"
-            continue
-        fi
-
-        # Process file
-        "$FFMPEG" -y -i "$INFILE" -itsoffset "$TIME" -i "$INFILE" "$MAP" -vcodec copy -acodec copy "$OUTFILE"
-
-    else
-
-        # Show warning
-        echo -e "\n### Skipping $INFILE ... not found\n"
-
+        echoerr "$INFILE is not a valid file, skipped"
+        continue
     fi
+
+    # Show status
+    echo -e "\n### Processing $INFILE ... please wait ...\n"
+
+    # Assemble name of output file
+    tmp=$(basename -- "$INFILE")
+    if [ -z "$NAME" ]
+    then
+        OUTFILE="$DIR/${tmp%.*}.${tmp##*.}"
+    else
+        OUTFILE="$DIR/${tmp%.*}-$NAME.${tmp##*.}"
+    fi
+
+    # Check if output file already exists
+    if [ -f "$OUTFILE" ] && [ "$YES" -eq 0 ]
+    then
+        echoerr "Outfile $OUTFILE already exists, skipped"
+        continue
+    fi
+
+    # Process file
+    "$FFMPEG" -y -i "$INFILE" -itsoffset "$TIME" -i "$INFILE" "$MAP" -vcodec copy -acodec copy "$OUTFILE"
 
 done

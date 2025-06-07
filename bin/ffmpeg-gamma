@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Created:         Do 2023-03-16 12:35:18 CET
-# Last Modified:   So 2024-06-16 18:04:38 CEST
+# Last Modified:   Sa 2025-06-07 12:03:25 CEST
 #
 # ffmpeg-gamma:
 #   Enhance gamma and saturation of one or several video files
@@ -18,8 +18,8 @@ Usage: ffmpeg-gamma [OPTION]... INFILE...
 Options:
   -g, --gamma=VALUE       Set gamma value (default: 1.0)
   -s, --saturation=VALUE  Set saturation level (default: 1.0)
-  -n, --name=VALUE        Set output filename suffix (default: 'none')
-  -d, --directory=VALUE   Set output directory (default: 'gamma')
+  -d, --directory=VALUE   Set output directory (default: none)
+  -n, --name=VALUE        Set output filename suffix (default: none)
   -y, --yes               Overwrite existing files
   -h, --help              Show this help message and exit
 EOF
@@ -45,7 +45,7 @@ NAME=
 YES=0
 
 # Parse command line options
-if ! args=$(getopt -a -o g:s:n:d:yh --long gamma:,saturation:,name:,directory:,yes,help -- "$@")
+if ! args=$(getopt -a -o g:s:d:n:yh --long gamma:,saturation:,directory:,name:,yes,help -- "$@")
 then
     echoerr "Error processing command line options"
     usage
@@ -59,8 +59,8 @@ do
     case $1 in
       -g | --gamma)       GAMMA=$2      ; shift 2 ;;
       -s | --saturation)  SATURATION=$2 ; shift 2 ;;
+      -d | --directory)   DIR=$2;       ; shift 2 ;;
       -n | --name)        NAME=$2       ; shift 2 ;;
-      -d | --directory)   DIR=$2        ; shift 2 ;;
       -y | --yes)         YES=1         ; shift   ;;
       -h | --help)        usage         ; shift   ; exit 0 ;;
       # -- means the end of the arguments; drop this, and break out of the while loop
@@ -77,38 +77,48 @@ then
     exit 1
 fi
 
+# Check if NAME and DIR are both set
+if [ -n "$NAME" ] && [ -n "$DIR" ]
+then
+    echoerr "Options -d and -n are mutually exclusive"
+    exit 1
+fi
+
 # Check if NAME and DIR are both empty
 if [ -z "$NAME" ] && [ -z "$DIR" ]
 then
-    echoerr "Specify either filename suffix or output directory"
-    usage
-    exit 1
+    NAME='gamma'
+    echoerr "Using default output filename suffix: $NAME"
 fi
 
 # Set output directory if not defined
 if [ -z "$DIR" ]
 then
-    # Set current as output directory
+    # Set current working directory as output directory
     DIR=$(pwd)
 else
     # Create output directory if not existing
     mkdir -p "$DIR"
 fi
 
-#
+# Loop over input files
 while [ $# -gt 0 ]
 do
-    #
+    # Grep next argument
     INFILE=$1
     shift
 
-    #
+    # Check if argument is valid file
     if [ ! -f "$INFILE" ]
     then
         echoerr "$INFILE is not a valid file, skipped"
         continue
     fi
 
+    # Show status
+    echo -e "\n### Processing $INFILE ... please wait ...\n"
+
+    # Assemble name of output file
     tmp=$(basename -- "$INFILE")
     if [ -z "$NAME" ]
     then
@@ -117,7 +127,7 @@ do
         OUTFILE="$DIR/${tmp%.*}-$NAME.${tmp##*.}"
     fi
 
-    #
+    # Check if output file already exists
     if [ -f "$OUTFILE" ] && [ "$YES" -ne 1 ]
     then
         echoerr "$OUTFILE already exists, skipped"

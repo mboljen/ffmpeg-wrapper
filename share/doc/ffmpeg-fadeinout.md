@@ -29,13 +29,13 @@ This script adds fade-in and fade-out effects to one or several video files.
 
   Fade video stream only (`v`), audio stream only ( `a`), or both (default: `b`)
 
++ `-d`, `--directory` _value_
+
+  Set default output directory (default: `none`)
+
 + `-n`, `--name` _value_
 
   Set default output filename suffix (default: `none`)
-
-+ `-d`, `--directory` _value_
-
-  Set an optional directory to where to write the files (default: `none`)
 
 + `-y`, `--yes`
 

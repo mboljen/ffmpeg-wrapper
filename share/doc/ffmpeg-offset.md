@@ -21,13 +21,13 @@ This script offsets the audio track of one or several video files.
 
   Offset audio stream of file `infile` with respect to video by `time` seconds
 
++ `-d`, `--directory` _value_
+
+  Set default output directory (default: `none`)
+
 + `-n`, `--name` _value_
 
   Set default output filename suffix (default: `none`)
-
-+ `-d`, `--directory` _value_
-
-  Set an optional directory to where to write the files (default: `none`)
 
 + `-y`, `--yes`
 

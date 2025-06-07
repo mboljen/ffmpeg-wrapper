@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Created:         So 2023-08-06 01:34:08 CEST
-# Last Modified:   Mi 2025-01-15 19:54:10 CET
+# Last Modified:   Sa 2025-06-07 12:14:04 CEST
 #
 # ffmpeg-convert:
 #   Convert one or several video files
@@ -19,8 +19,8 @@ Options:
   -c, --crop=VALUE             Set cropdetect to remove black borders (default: auto)
   -o, --option=OPTION [VALUE]  Set FFmpeg option and value (can be used multiple times)
   -e, --extension=VALUE        Set file extension of output file (default: 'mp4')
-  -n, --name=VALUE             Set output filename suffix (default: 'none')
-  -d, --directory=VALUE        Set output directory and reset suffix (default: 'convert')
+  -d, --directory=VALUE        Set output directory (default: none)
+  -n, --name=VALUE             Set output filename suffix (default: none)
   -y, --yes                    Overwrite existing files
   -h, --help                   Show this help message and exit
 EOF
@@ -67,8 +67,8 @@ do
         confget -c -f "$file" CROP && CROP=$(confget -nf "$file" CROP)
         confget -c -f "$file" OPTS && mapfile -t OPTS < <( confget -nf "$file" OPTS )
         confget -c -f "$file" EXT  &&  EXT=$(confget -nf "$file" EXT)
-        confget -c -f "$file" NAME && NAME=$(confget -nf "$file" NAME)
         confget -c -f "$file" DIR  &&  DIR=$(confget -nf "$file" DIR)
+        confget -c -f "$file" NAME && NAME=$(confget -nf "$file" NAME)
         confget -c -f "$file" YES  &&  YES=$(confget -nf "$file" YES)
     fi
 done
@@ -77,7 +77,7 @@ done
 OPTSCLR=0
 
 # Parse command line options
-if ! args=$(getopt -a -o c:o:e:n:d:yh --long cropdetect:,option:,extension:,name:,directory:,yes,help -- "$@")
+if ! args=$(getopt -a -o c:o:e:d:n:yh --long cropdetect:,option:,extension:,directory:,name:,yes,help -- "$@")
 then
     echoerr "Error processing command line options"
     usage
@@ -104,8 +104,8 @@ do
            ;;
 
       -e | --extension)   EXT=$2  ; shift 2 ;;
+      -d | --directory)   DIR=$2  ; shift 2 ;;
       -n | --name)        NAME=$2 ; shift 2 ;;
-      -d | --directory)   DIR=$2  ; NAME= ; shift 2 ;;
       -y | --yes)         YES=1   ; shift ;;
       -h | --help)        usage   ; shift ; exit 0 ;;
       # -- means the end of the arguments; drop this, and break out of the while loop
@@ -146,31 +146,31 @@ then
     exit 1
 fi
 
-# Check if NAME and DIR are both empty
-if [ -z "$NAME" ] && [ -z "$DIR" ]
+# Check if NAME and DIR are both set
+if [ -n "$NAME" ] && [ -n "$DIR" ]
 then
-    echoerr "Specify either filename suffix or output directory"
-    usage
+    echoerr "Options -d and -n are mutually exclusive"
     exit 1
 fi
 
 # Set output directory if not defined
 if [ -z "$DIR" ]
 then
-    # Set current as output directory
+    # Set current working directory as output directory
     DIR=$(pwd)
 else
     # Create output directory if not existing
     mkdir -p "$DIR"
 fi
 
+
 # For debugging
-echo "CROP    = $CROP"
-echo "OPTS    = ${OPTS[*]}"
-echo "DIR     = $DIR"
-echo "NAME    = $NAME"
-echo "EXT     = $EXT"
-echo "YES     = $YES"
+echo "CROP = $CROP"
+echo "OPTS = ${OPTS[*]}"
+echo "NAME = $NAME"
+echo "DIR  = $DIR"
+echo "EXT  = $EXT"
+echo "YES  = $YES"
 
 # Loop over arguments
 while [ $# -gt 0 ]
@@ -187,11 +187,17 @@ do
         continue
     fi
 
-    # Replace file extension
-    OUTFILE="${INFILE%.*}$NAME.$EXT"
+    # Show status
+    echo -e "\n### Processing $INFILE ... please wait ...\n"
 
-    # Add output directory to output filename
-    [ $(stat -c "%i" "$DIR") -ne $(stat -c "%i" $(pwd)) ] && OUTFILE="$DIR/$OUTFILE"
+    # Assemble name of output file
+    tmp=$(basename -- "$INFILE")
+    if [ -z "$NAME" ]
+    then
+        OUTFILE="$DIR/${tmp%.*}.$EXT"
+    else
+        OUTFILE="$DIR/${tmp%.*}-$NAME.$EXT"
+    fi
 
     # For debugging
     echo "INFILE  = $INFILE"
@@ -206,14 +212,14 @@ do
         then
 
             # Infile and outfile are physically the same file
-            echoerr "Infile and outfile are the same file, skipped"
+            echoerr "Input and output file are physically the same file, skipped"
             continue
 
         elif [ "$YES" -eq 0 ]
         then
 
             # Overwrite permission is not granted
-            echoerr "Outfile $OUTFILE already exists, skipped"
+            echoerr "Output file $OUTFILE already exists, skipped"
             continue
 
         fi
