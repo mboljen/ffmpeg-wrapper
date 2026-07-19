@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Created:         So 2020-06-28 10:29:34 CEST
-# Last Modified:   Sa 2025-06-07 12:08:16 CEST
+# Last Modified:   So 2026-07-19 12:23:28 CEST
 #
 # ffmpeg-fadeinout:
 #    Add a fade-in and fade-out effect to one or several video files
@@ -17,8 +17,8 @@ Usage: ffmpeg-fadeinout [OPTION]... INFILE...
 
 Options:
   -t, --time=VALUE       Fade duration in seconds (default: 5)
-  -m, --mode=VALUE       Fade-in only (i), fade-out only (o)
-  -s, --stream=VALUE     Video stream only (v), audio stream only (a)
+  -m, --mode=VALUE       Fade-in only (i), fade-out only (o), both (default: b)
+  -s, --stream=VALUE     Video stream only (v), audio stream only (a), both (default:b)
   -d, --directory=VALUE  Set output directory (default: none)
   -n, --name=VALUE       Set output filename suffix (default: none)
   -y, --yes              Overwrite existing files
@@ -198,13 +198,13 @@ do
     MAP=()
 
     # Check if video fade is required
-    if [ "$STREAM" != 2 ]
+    if [ "$STREAM" != "a" ]
     then
         #
         TMP=''
         #
-        [ "$MODE" != 2 ] && TMP+="${TMP:+,}fade=t=in:st=0:d=$FADEDUR"
-        [ "$MODE" != 1 ] && TMP+="${TMP:+,}fade=t=out:st=$OFFSET:d=$FADEDUR"
+        [ "$MODE" != "o" ] && TMP+="${TMP:+,}fade=t=in:st=0:d=$FADEDUR"
+        [ "$MODE" != "i" ] && TMP+="${TMP:+,}fade=t=out:st=$OFFSET:d=$FADEDUR"
         #
         FILTER+="[0:v]${TMP}[v]"
         MAP+=(-map '[v]')
@@ -214,13 +214,13 @@ do
     fi
 
     # Check if audio fade is required
-    if [ "$STREAM" != 1 ]
+    if [ "$STREAM" != "v" ]
     then
         #
         TMP=''
         #
-        [ "$MODE" != 2 ] && TMP+="${TMP:+,}afade=t=in:st=0:d=$FADEDUR"
-        [ "$MODE" != 1 ] && TMP+="${TMP:+,}afade=t=out:st=$OFFSET:d=$FADEDUR"
+        [ "$MODE" != "o" ] && TMP+="${TMP:+,}afade=t=in:st=0:d=$FADEDUR"
+        [ "$MODE" != "i" ] && TMP+="${TMP:+,}afade=t=out:st=$OFFSET:d=$FADEDUR"
         #
         FILTER+="${FILTER:+;}[0:a]${TMP}[a]"
         MAP+=(-map '[a]')
@@ -231,7 +231,7 @@ do
 
     # Assemble command line
     CMDLINE=("$FFMPEG" -y -i "$INFILE" -filter_complex "$FILTER" "${MAP[@]}" "$OUTFILE")
-    echo -e "\n[" "${CMDLINE[@]}" "]\n"
+    echo -e "[" "${CMDLINE[@]}" "]\n"
 
     # Execute ffmpeg
     "${CMDLINE[@]}"

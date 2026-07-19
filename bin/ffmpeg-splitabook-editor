@@ -1,7 +1,7 @@
 #!/usr/bin/env perl
 #
 # Created:        So 2024-12-15 09:23:41 CET
-# Last Modified:  So 2025-03-16 11:12:35 CET
+# Last Modified:  So 2026-05-24 19:06:26 CEST
 #
 # ffmpeg-splitabook-editor:
 #   Create, edit, save JSON tracklist manually
@@ -368,7 +368,7 @@ sub show
     }
 
     # Print header
-    printf "\n  %" . $mxlen_id . "s %-" . $mxlen_title . "s %15s %15s %15s\n",
+    printf "\n  %" . $mxlen_id . "s  %-" . $mxlen_title . "s %15s %15s %15s\n",
         'ID', 'TITLE', 'FROM', 'TO', 'DUR';
 
     # Print list of records
@@ -751,15 +751,43 @@ __END__
 
 =head1 NAME
 
+ffmpeg-splitabook-editor - X
+
 =head1 SYNOPSIS
+
+B<ffmpeg-splitabook-editor> [I<--options>]
+
+=head1 DESCRIPTION
+
+x
 
 =head1 COMMANDS
 
 =head1 OPTIONS
 
-=head1 DESCRIPTION
+=over 4
+
+=item B<--total>=I<value>
+
+Sets the total time if auto-detection fails.
+
+=item B<--timebase>=I<value>
+
+Sets the time base (default: '1/1000').
+
+=item B<--man>
+
+Prints the manual page and exits.
+
+=item B<-?>, B<--help>
+
+Prints a brief help message and exits.
+
+=back
 
 =head1 HISTORY
+
+
 
 =head1 MIT LICENSE
 
