@@ -1,4 +1,4 @@
-NAME=ffmpeg-tools
+NAME=ffmpeg-wrapper
 VERSION=0.2
 
 DIRS=bin etc share

@@ -1,4 +1,4 @@
-# ffmpeg-tools
+# ffmpeg-wrapper
 
 This collection provides the following wrappers for **FFmpeg**:
 
